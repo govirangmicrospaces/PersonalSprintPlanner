@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" 
+          content="default-src 'self'; 
+                   script-src 'self' 'unsafe-inline'; 
+                   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; 
+                   font-src 'self' https://fonts.gstatic.com;">
+    <meta name="description" content="Personal Sprint Planner - Agile sprint planning for freelancers, solo developers, and students">
+    <title>Personal Sprint Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">🎯 Personal Sprint Planner</h1>
+                <div class="header-actions">
+                    <button class="icon-btn" id="exportBtn" aria-label="Export Data" title="Export all data">💾</button>
+                    <button class="icon-btn" id="importBtn" aria-label="Import Data" title="Import data">📂</button>
+                    <button class="icon-btn" id="helpBtn" aria-label="Help" title="How to use">❓</button>
+                    <button class="icon-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">🌓</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sprint Status Bar (appears after loading sprint) -->
+        <div class="sprint-status-bar hidden" id="sprintStatusBar">
+            <div class="status-item">
+                <div class="status-icon">📊</div>
+                <div class="status-details">
+                    <div class="status-label">Capacity</div>
+                    <div class="status-value" id="statusCapacity">0h</div>
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon">✅</div>
+                <div class="status-details">
+                    <div class="status-label">Completed</div>
+                    <div class="status-value" id="statusCompleted">0h / 0h</div>
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="status-icon">⏱️</div>
+                <div class="status-details">
+                    <div class="status-label">Remaining</div>
+                    <div class="status-value" id="statusRemaining">0h</div>
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="circular-progress" id="circularProgress">
+                    <svg viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="45" class="progress-bg"></circle>
+                        <circle cx="50" cy="50" r="45" class="progress-fill" id="progressCircle"></circle>
+                    </svg>
+                    <div class="progress-text" id="progressText">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="planning" id="planningTab">
+                    <span class="tab-icon">📝</span>
+                    <span class="tab-label">Planning</span>
+                </button>
+                <button class="tab-btn" data-tab="sprint" id="sprintTab">
+                    <span class="tab-icon">🚀</span>
+                    <span class="tab-label">Active Sprint</span>
+                </button>
+                <button class="tab-btn" data-tab="backlog" id="backlogTab">
+                    <span class="tab-icon">📦</span>
+                    <span class="tab-label">Backlog</span>
+                </button>
+            </div>
+
+            <!-- Planning Tab -->
+            <div class="tab-content active" id="planningContent">
+                <div class="two-column-layout">
+                    <!-- Left Column: Sprint Config -->
+                    <section class="card sprint-config">
+                        <h2 class="section-title">Sprint Configuration</h2>
+                        <div class="form-group">
+                            <label for="availableHours">Available Hours per Week</label>
+                            <input type="number" id="availableHours" min="1" max="168" step="0.5" 
+                                   placeholder="Enter hours" aria-label="Available hours">
+                            <div class="presets">
+                                <button class="preset-btn" data-hours="20">20h Part-time</button>
+                                <button class="preset-btn" data-hours="40">40h Full-time</button>
+                            </div>
+                        </div>
+                        <div class="capacity-indicator">
+                            <div class="capacity-bar">
+                                <div class="capacity-fill" id="capacityFill"></div>
+                            </div>
+                            <div class="capacity-text" id="capacityText">Set your available hours to begin</div>
+                        </div>
+
+                        <button class="btn btn-large btn-primary" id="loadSprintBtn" disabled>
+                            🚀 Load Sprint
+                        </button>
+                    </section>
+
+                    <!-- Right Column: Tasks -->
+                    <section class="card task-management">
+                        <div class="section-header">
+                            <h2 class="section-title">Tasks</h2>
+                            <button class="btn btn-primary" id="addTaskBtn">+ Add Task</button>
+                        </div>
+
+                        <div class="task-list" id="taskList">
+                            <div class="empty-state" id="emptyState">
+                                <p>Start your first sprint! Set your available hours and add tasks to begin. 🎯</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Active Sprint Tab -->
+            <div class="tab-content" id="sprintContent">
+                <div class="sprint-active-view">
+                    <div class="card">
+                        <h2 class="section-title">Sprint Progress</h2>
+
+                        <!-- Progress Summary Cards -->
+                        <div class="progress-cards">
+                            <div class="progress-card">
+                                <div class="progress-card-icon">📋</div>
+                                <div class="progress-card-content">
+                                    <div class="progress-card-label">Total Tasks</div>
+                                    <div class="progress-card-value" id="totalTasks">0</div>
+                                </div>
+                            </div>
+                            <div class="progress-card">
+                                <div class="progress-card-icon">✅</div>
+                                <div class="progress-card-content">
+                                    <div class="progress-card-label">Completed</div>
+                                    <div class="progress-card-value" id="completedTasks">0</div>
+                                </div>
+                            </div>
+                            <div class="progress-card">
+                                <div class="progress-card-icon">⏳</div>
+                                <div class="progress-card-content">
+                                    <div class="progress-card-label">In Progress</div>
+                                    <div class="progress-card-value" id="inProgressTasks">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Task Progress Bars -->
+                        <div class="task-progress-section">
+                            <h3 class="subsection-title">Task Completion</h3>
+                            <div id="taskProgressList"></div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="quick-actions">
+                            <div class="form-group-inline">
+                                <label for="hoursCompleted">Log Hours Completed</label>
+                                <div class="input-group">
+                                    <input type="number" id="hoursCompleted" min="0" step="0.5" placeholder="0">
+                                    <button class="btn btn-primary" id="updateProgressBtn">Log Hours</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backlog Tab -->
+            <div class="tab-content" id="backlogContent">
+                <section class="card">
+                    <h2 class="section-title">Backlog</h2>
+                    <p class="info-text">Tasks that didn't fit in the current sprint capacity</p>
+                    <div class="task-list" id="backlogList">
+                        <div class="empty-state">No tasks in backlog</div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Task Modal -->
+        <div class="modal hidden" id="taskModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="modalTitle">Add Task</h3>
+                    <button class="close-btn" id="closeModalBtn" aria-label="Close">&times;</button>
+                </div>
+                <form id="taskForm">
+                    <div class="form-group">
+                        <label for="taskName">Task Name *</label>
+                        <input type="text" id="taskName" maxlength="100" required 
+                               placeholder="Enter task name">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskHours">Estimated Hours *</label>
+                        <input type="number" id="taskHours" min="0.5" max="40" step="0.5" required 
+                               placeholder="0.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="taskPriority">Priority *</label>
+                        <select id="taskPriority" required>
+                            <option value="high">🔴 High</option>
+                            <option value="medium" selected>🟡 Medium</option>
+                            <option value="low">🟢 Low</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskNotes">Notes (Optional)</label>
+                        <textarea id="taskNotes" maxlength="500" rows="3" 
+                                  placeholder="Additional details..."></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="saveTaskBtn">Save Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div class="modal hidden" id="helpModal">
+            <div class="modal-content modal-large">
+                <div class="modal-header">
+                    <h3 class="modal-title">How to Use Personal Sprint Planner</h3>
+                    <button class="close-btn" id="closeHelpBtn" aria-label="Close">&times;</button>
+                </div>
+                <div class="help-content">
+                    <div class="help-section">
+                        <h4>1. Set Your Capacity 📊</h4>
+                        <p>Enter your available hours for the week. Be realistic - account for meetings, breaks, and distractions. Use the quick presets for common work schedules.</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>2. Add Your Tasks ✏️</h4>
+                        <p>List everything you want to accomplish. Estimate effort in hours using past experience. Prioritize tasks (High/Medium/Low) to ensure important work gets loaded first.</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>3. Load Your Sprint 🚀</h4>
+                        <p>Click "Load Sprint" to automatically fill your capacity. Tasks are loaded by priority until capacity is reached. Switch to the Active Sprint tab to track progress.</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>4. Track Progress 📈</h4>
+                        <p>Use the Active Sprint tab to see your progress. Mark tasks complete by clicking on them, or log hours worked to see your advancement.</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>5. Review Backlog 🎯</h4>
+                        <p>Check the Backlog tab for tasks that didn't fit. These will be available for your next sprint.</p>
+                    </div>
+                    <div class="help-section">
+                        <h4>6. Export & Import 💾</h4>
+                        <p>Use the Export button (💾) to download all your data as a JSON file. Use Import (📂) to restore data from a backup or transfer between devices.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div class="toast hidden" id="toast" role="alert" aria-live="polite"></div>
+
+        <!-- Hidden file input for import -->
+        <input type="file" id="fileInput" accept=".json" style="display: none;">
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
